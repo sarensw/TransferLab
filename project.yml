@@ -1,0 +1,50 @@
+# XcodeGen spec. scripts/release.sh runs `xcodegen` and passes the TL_* settings.
+name: TransferLab
+options:
+  deploymentTarget:
+    macOS: "14.0"   # MacPacker: depends_on macos: :sonoma
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.0   # same version as MacPacker
+targets:
+  TransferLab:
+    type: application
+    platform: macOS
+    sources: [TransferLab]
+    dependencies:
+      - package: Sparkle
+    info:
+      path: TransferLab/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # Sparkle setup mirrors MacPacker: sandboxed app, installer launcher service, feed outside the repo.
+        SUFeedURL: $(TL_FEED_URL)
+        SUPublicEDKey: $(TL_ED_PUBLIC_KEY)
+        SUEnableInstallerLauncherService: true
+        SUEnableAutomaticChecks: false
+        # Baked into each build, like MacPacker's Constants.swift links.
+        TLRepoSlug: $(TL_REPO_SLUG)
+    entitlements:
+      path: TransferLab/TransferLab.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sarensw.TransferLab
+        MARKETING_VERSION: 0.0.0
+        CURRENT_PROJECT_VERSION: 0
+        DEVELOPMENT_TEAM: ZJ2TSMMJWF
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Developer ID Application
+        ENABLE_HARDENED_RUNTIME: YES
+        OTHER_CODE_SIGN_FLAGS: --timestamp
+        TL_FEED_URL: ""
+        TL_ED_PUBLIC_KEY: ""
+        TL_REPO_SLUG: sarensw/TransferLab

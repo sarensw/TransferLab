@@ -1,0 +1,53 @@
+# Shows what a transfer changes for GitHub Actions. Run it before and after the move
+# (Actions → Transfer Probe → Run workflow), and open a pull request before and after.
+name: Transfer Probe
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: write # explicit, like MacPacker's release workflows
+
+jobs:
+  # MacPacker's gate (distribute, distribute-release, announce-release). Skipped after the move.
+  gate-by-name:
+    if: github.repository == 'sarensw/TransferLab'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "name gate passed for $GITHUB_REPOSITORY"
+
+  # Transfer-proof gate: a repository keeps its id when it moves, a fork gets its own.
+  gate-by-id:
+    if: github.repository_id == '__REPO_ID__'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "id gate passed for $GITHUB_REPOSITORY"
+
+  # MacPacker's guard-version gate: does the owner's own PR still count as OWNER after the move?
+  guard-owner:
+    if: github.event_name == 'pull_request' && github.event.pull_request.author_association != 'OWNER'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::author_association is ${{ github.event.pull_request.author_association }}, not OWNER"
+          exit 1
+
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Context, secret, variable, token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SECRET: ${{ secrets.TRANSFER_PROBE_SECRET }}
+          VARIABLE: ${{ vars.TRANSFER_PROBE_VAR }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          echo "repository: $GITHUB_REPOSITORY (owner $GITHUB_REPOSITORY_OWNER, id ${{ github.repository_id }})"
+          echo "secret: $([ -n "$SECRET" ] && echo present || echo MISSING)"
+          echo "variable: ${VARIABLE:-MISSING}"
+          echo "PR author_association: ${ASSOCIATION:-n/a}"
+          ref="tags/probe-$GITHUB_RUN_ID"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/$ref" -f sha="$GITHUB_SHA" >/dev/null
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/$ref"
+          echo "GITHUB_TOKEN write: ok"

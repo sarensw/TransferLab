@@ -1,0 +1,5 @@
+build/
+*.xcodeproj/
+TransferLab/Info.plist
+TransferLab/TransferLab.entitlements
+.DS_Store
