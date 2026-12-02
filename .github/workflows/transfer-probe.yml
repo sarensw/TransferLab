@@ -19,7 +19,7 @@ jobs:
 
   # Transfer-proof gate: a repository keeps its id when it moves, a fork gets its own.
   gate-by-id:
-    if: github.repository_id == '__REPO_ID__'
+    if: github.repository_id == '1481047081'
     runs-on: ubuntu-latest
     steps:
       - run: echo "id gate passed for $GITHUB_REPOSITORY"
